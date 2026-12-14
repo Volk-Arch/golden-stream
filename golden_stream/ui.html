@@ -415,7 +415,7 @@ function renderVidChart(){
   if(n < 2){ svg.innerHTML = ''; return; }
   const all = vidHist.raw.concat(vidHist.rand, vidHist.gal);
   const lo = Math.max(5, Math.floor(Math.min(...all) - 2));
-  const hi = Math.min(50, Math.ceil(Math.max(...all) + 2));
+  const hi = Math.max(lo + 4, Math.min(64, Math.ceil(Math.max(...all) + 2)));
   const W = 640, H = 110, pad = 10;
   const poly = (arr, col, sw) => {
     const pts = arr.map((val, i) => {

@@ -317,7 +317,7 @@ class VideoStreamSession:
             psnr, rmse = _psnr(frame, rec)
             return rec, psnr, rmse, _max_hole(mask2d)
 
-        ord_gal = self.ord_gal_morton if eff_fail_mode in ("rolling", "middle", "blackout", "jammer") else self.ord_gal_rad
+        ord_gal = self.ord_gal_morton if eff_fail_mode in ("rolling", "middle", "blackout") else self.ord_gal_rad
         rec_raw, psnr_raw, rmse_raw, hole_raw = _apply(self.ord_raw, self.buf_raw)
         rec_rand, psnr_rand, rmse_rand, hole_rand = _apply(self.ord_rand, self.buf_rand)
         rec_gal, psnr_gal, rmse_gal, hole_gal = _apply(ord_gal, self.buf_gal)

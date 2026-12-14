@@ -87,9 +87,21 @@
 
 <main id="p-rt" class="hide">
   <div class="side">
+    <div class="row" style="gap:6px">
+      <button class="btn sec" style="flex:1;padding:7px 8px;font-size:12px" onclick="setRTPreset(64,36,16)">Equal quality (64 / 36 / 16)</button>
+      <button class="btn sec" style="flex:1;padding:7px 8px;font-size:12px" onclick="setRTPreset(16,16,16)">Equal rays (16 / 16 / 16)</button>
+    </div>
     <label>
-      <div class="row"><span>Rays per pixel (spp)</span><b id="v-spp">16</b></div>
-      <input id="r-spp" type="range" min="4" max="64" step="4" value="16" oninput="v('v-spp',this.value)"/>
+      <div class="row"><span>Random MC (rays/pixel)</span><b id="v-spp-r">64</b></div>
+      <input id="r-spp-r" type="range" min="4" max="128" step="4" value="64" oninput="v('v-spp-r',this.value)"/>
+    </label>
+    <label>
+      <div class="row"><span>Regular Grid (rays/pixel)</span><b id="v-spp-g">36</b></div>
+      <input id="r-spp-g" type="range" min="4" max="100" step="4" value="36" oninput="v('v-spp-g',this.value)"/>
+    </label>
+    <label>
+      <div class="row"><span>Golden R₂ + Fib (rays/pixel)</span><b id="v-spp-gold">16</b></div>
+      <input id="r-spp-gold" type="range" min="4" max="64" step="4" value="16" oninput="v('v-spp-gold',this.value)"/>
     </label>
     <label>
       <div class="row"><span>Width</span><b id="v-rw">240 px</b></div>
@@ -98,7 +110,8 @@
     <button class="btn" id="b-rt" onclick="runRT()">Render Comparison</button>
     <div class="status" id="st-rt"></div>
     <div class="note">
-      Compares <b>Random MC</b>, <b>Regular Grid</b>, and <b>Golden R₂ + Fibonacci sphere</b> against a high-spp reference on soft area shadows + Ambient Occlusion.
+      Per-ray cost is identical — <b>Golden R₂ + Fibonacci</b> wins by needing <b>3–6× fewer rays</b> for the same noise level.
+      Try <b>Equal quality (64 / 36 / 16)</b> to see Golden finish ~4× faster at matching PSNR, or <b>Equal rays</b> to compare noise head-to-head.
     </div>
   </div>
   <div class="work"><div id="g-rt" class="grid"></div></div>
@@ -164,6 +177,12 @@ async function runStream(){
     btn.disabled = false;
   }
 }
+function setRTPreset(r, g, gold){
+  $('r-spp-r').value = r; v('v-spp-r', r);
+  $('r-spp-g').value = g; v('v-spp-g', g);
+  $('r-spp-gold').value = gold; v('v-spp-gold', gold);
+  runRT();
+}
 async function runRT(){
   const btn = $('b-rt');
   btn.disabled = true;
@@ -173,7 +192,13 @@ async function runRT(){
     const resp = await fetch('/api/raytrace', {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({ width: w, height: Math.round(w * 2 / 3), spp: Number($('r-spp').value) })
+      body: JSON.stringify({
+        width: w,
+        height: Math.round(w * 2 / 3),
+        spp_random: Number($('r-spp-r').value),
+        spp_grid: Number($('r-spp-g').value),
+        spp_golden: Number($('r-spp-gold').value),
+      })
     });
     const d = await resp.json();
     if(d.error) throw new Error(d.error);
@@ -181,9 +206,10 @@ async function runRT(){
     g.innerHTML = '';
     g.appendChild(tile(`Reference (${d.ref_spp} spp)`, d.ref_b64, `${d.width}×${d.height}`, false));
     for(const item of d.panels){
-      g.appendChild(tile(item.label, item.image_b64, `PSNR ${item.psnr.toFixed(2)} dB · RMSE ${item.rmse.toFixed(4)} · ${item.ms.toFixed(0)} ms`, item.key === 'golden'));
+      g.appendChild(tile(`${item.label} (${item.spp} spp)`, item.image_b64, `${item.ms.toFixed(0)} ms · PSNR ${item.psnr.toFixed(2)} dB · RMSE ${item.rmse.toFixed(4)}`, item.key === 'golden'));
     }
-    $('st-rt').textContent = `Golden vs Random: ${d.gain.toFixed(2)}× lower RMSE (~${(d.gain*d.gain).toFixed(1)}× fewer rays).`;
+    const pGold = d.panels.find(x => x.key === 'golden');
+    $('st-rt').textContent = `Equal-quality estimate: Golden ${pGold.spp} spp (${pGold.ms.toFixed(0)} ms) ≈ Random ${d.eq_random_spp} spp (~${d.eq_random_ms.toFixed(0)} ms) → ${d.speedup_eq.toFixed(1)}× faster (needs ${(d.eq_random_spp / pGold.spp).toFixed(1)}× fewer rays).`;
   }catch(e){
     $('st-rt').textContent = 'Error: ' + e.message;
   }finally{

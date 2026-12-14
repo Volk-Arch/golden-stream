@@ -103,8 +103,19 @@ class _Handler(BaseHTTPRequestHandler):
             if self.path == "/api/raytrace":
                 w = max(80, min(400, int(req.get("width", 240))))
                 h = max(60, min(300, int(req.get("height", 160))))
-                spp = max(4, min(64, int(req.get("spp", 16))))
-                res = run_raytrace_comparison(w=w, h=h, spp=spp, ref_spp=max(96, spp * 4))
+                spp = max(4, min(128, int(req.get("spp", 16))))
+                spp_r = max(4, min(128, int(req.get("spp_random", spp))))
+                spp_g = max(4, min(128, int(req.get("spp_grid", spp))))
+                spp_gold = max(4, min(128, int(req.get("spp_golden", spp))))
+                res = run_raytrace_comparison(
+                    w=w,
+                    h=h,
+                    spp=spp,
+                    ref_spp=max(128, max(spp_r, spp_g, spp_gold) * 2),
+                    spp_random=spp_r,
+                    spp_grid=spp_g,
+                    spp_golden=spp_gold,
+                )
                 r = res["results"]
                 gain = r["random"]["rmse"] / max(r["golden"]["rmse"], 1e-12)
                 panels = []
@@ -113,6 +124,7 @@ class _Handler(BaseHTTPRequestHandler):
                     panels.append({
                         "key": key,
                         "label": v["label"],
+                        "spp": v["spp"],
                         "psnr": v["psnr"],
                         "rmse": v["rmse"],
                         "ms": v["ms"],
@@ -125,6 +137,9 @@ class _Handler(BaseHTTPRequestHandler):
                     "ref_b64": _arr_to_png_b64(res["reference"]),
                     "panels": panels,
                     "gain": gain,
+                    "eq_random_spp": res["eq_random_spp"],
+                    "eq_random_ms": res["eq_random_ms"],
+                    "speedup_eq": res["speedup_eq"],
                 })
         except Exception as exc:
             return self._send_json({"error": str(exc)}, 500)

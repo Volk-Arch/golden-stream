@@ -155,6 +155,8 @@ def render_raytrace(w: int = 240, h: int = 160, spp: int = 16, method: str = "go
 
     direct = np.zeros(M, dtype=np.float64)
     ao = np.zeros(M, dtype=np.float64)
+    cp_u_step = cp_u / spp if method == "golden" else None
+    cp_v_2pi = cp_v * (2.0 * math.pi) if method == "golden" else None
     for s in range(spp):
         if method == "random":
             su, sv = rng.random(M), rng.random(M)
@@ -163,10 +165,13 @@ def render_raytrace(w: int = 240, h: int = 160, spp: int = 16, method: str = "go
             su, sv = np.full(M, base_uv[s, 0]), np.full(M, base_uv[s, 1])
             au, aphi = su, sv * (2.0 * math.pi)
         else:
-            su = (base_uv[s, 0] + cp_u) % 1.0
-            sv = (base_uv[s, 1] + cp_v) % 1.0
-            au = (u_ao[s] + cp_u / spp) % 1.0
-            aphi = phi_ao_base[s] + cp_v * (2.0 * math.pi)
+            su = base_uv[s, 0] + cp_u
+            su -= (su >= 1.0)
+            sv = base_uv[s, 1] + cp_v
+            sv -= (sv >= 1.0)
+            au = u_ao[s] + cp_u_step
+            au -= (au >= 1.0)
+            aphi = phi_ao_base[s] + cp_v_2pi
 
         lp = LIGHT_CENTER + (su[:, None] - 0.5) * 2.0 * LIGHT_U + (sv[:, None] - 0.5) * 2.0 * LIGHT_V
         to_l = lp - orig
@@ -184,22 +189,55 @@ def render_raytrace(w: int = 240, h: int = 160, spp: int = 16, method: str = "go
     return np.power(np.clip(out, 0.0, 1.0), 1.0 / 2.2)
 
 
-def run_raytrace_comparison(w: int = 240, h: int = 160, spp: int = 16, ref_spp: int = 128, seed: int = 42) -> dict:
+def run_raytrace_comparison(
+    w: int = 240,
+    h: int = 160,
+    spp: int = 16,
+    ref_spp: int = 128,
+    seed: int = 42,
+    spp_random: int | None = None,
+    spp_grid: int | None = None,
+    spp_golden: int | None = None,
+) -> dict:
     """Compare Random MC, Regular Grid, and Golden R2+Fibonacci against a high-spp reference."""
-    ref = render_raytrace(w, h, spp=ref_spp, method="golden", seed=999)
+    per_spp = {
+        "random": max(1, int(spp if spp_random is None else spp_random)),
+        "grid": max(1, int(spp if spp_grid is None else spp_grid)),
+        "golden": max(1, int(spp if spp_golden is None else spp_golden)),
+    }
+    eff_ref = max(int(ref_spp), max(per_spp.values()) * 2)
+    ref = render_raytrace(w, h, spp=eff_ref, method="golden", seed=999)
     results = {}
     for key, label in [("random", "Random MC"), ("grid", "Regular Grid"), ("golden", "Golden R2 + Fib")]:
+        req_spp = per_spp[key]
+        actual_spp = max(1, int(math.isqrt(req_spp))) ** 2 if key == "grid" else req_spp
         t0 = time.perf_counter()
-        im = render_raytrace(w, h, spp=spp, method=key, seed=seed)
+        im = render_raytrace(w, h, spp=req_spp, method=key, seed=seed)
         ms = (time.perf_counter() - t0) * 1000.0
         rmse = float(np.sqrt(np.mean((im - ref) ** 2)))
         psnr = 20.0 * math.log10(1.0 / max(rmse, 1e-12))
         results[key] = {
             "label": label,
+            "spp": actual_spp,
             "image": im,
             "err_map": np.clip(np.abs(im - ref) * 8.0, 0.0, 1.0),
             "rmse": rmse,
             "psnr": psnr,
             "ms": ms,
         }
-    return {"reference": ref, "width": w, "height": h, "spp": spp, "ref_spp": ref_spp, "results": results}
+    r_rand, r_gold = results["random"], results["golden"]
+    rmse_ratio = r_rand["rmse"] / max(r_gold["rmse"], 1e-12)
+    eq_random_spp = max(1, int(round(r_rand["spp"] * (rmse_ratio ** 2))))
+    eq_random_ms = r_rand["ms"] * (eq_random_spp / max(r_rand["spp"], 1))
+    speedup_eq = eq_random_ms / max(r_gold["ms"], 1e-6)
+    return {
+        "reference": ref,
+        "width": w,
+        "height": h,
+        "spp": spp,
+        "ref_spp": eff_ref,
+        "results": results,
+        "eq_random_spp": eq_random_spp,
+        "eq_random_ms": eq_random_ms,
+        "speedup_eq": speedup_eq,
+    }

@@ -73,7 +73,8 @@ Running `python run.py` opens `http://127.0.0.1:8780`, where you can:
 - Upload **any JPG/PNG/WebP photo** (or use the built-in ringed planet scene);
 - Pick the loss mode (**First X% only**, **Middle slice**, **Contiguous blackout**, **Periodic jammer**), loss percentage (`10%–95%`), and resolution (`64–224 px`);
 - Compare **Raw / Block / Random / Galois `|s| ≤ r` / Galois `Z[τ]²`** side-by-side with exact **PSNR**, **RMSE**, **worst hole radius**, and download the comparison PNG;
-- Switch to the **QMC Raytracing** tab, tune `spp` (`4–64`) and resolution, and compare **Random MC / Regular Grid / Golden `R₂` + Fibonacci**.
+- Switch to the **Live Video Broadcast** tab to stream continuous live video (3 scenes: orbiting planet, drone radar, FPV flying horizon) over a lossy or bandwidth-capped (`kbps`) channel, inject **96% burst blackouts** on the fly, toggle temporal progressive accumulation, and watch live **PSNR** curves comparing **Raw / Random / Galois `Z[τ]²`**;
+- Switch to the **QMC Raytracing** tab, tune individual ray counts (`spp`) for each sampler (`Equal quality 64/36/16` or `Equal rays 16/16/16`), and compare **Random MC / Regular Grid / Golden `R₂` + Fibonacci**.
 
 ### 2. CLI Commands
 

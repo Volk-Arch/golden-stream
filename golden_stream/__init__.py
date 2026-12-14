@@ -13,6 +13,7 @@ from .galois import (
     run_stream_experiment,
 )
 from .raytrace import fibonacci_hemisphere, golden_r_sequence, plastic_root, render_raytrace, run_raytrace_comparison
+from .video import VideoStreamSession, render_video_frame
 
 __version__ = "0.1.0"
 __all__ = [
@@ -29,4 +30,6 @@ __all__ = [
     "fibonacci_hemisphere",
     "render_raytrace",
     "run_raytrace_comparison",
+    "VideoStreamSession",
+    "render_video_frame",
 ]

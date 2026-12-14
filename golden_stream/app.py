@@ -18,8 +18,18 @@ from PIL import Image
 
 from .galois import load_image_array, make_comparison_strip, make_demo_image, run_stream_experiment
 from .raytrace import run_raytrace_comparison
+from .video import VideoStreamSession
 
 _UI_HTML = Path(__file__).with_name("ui.html")
+_VIDEO_LOCK = threading.Lock()
+_VIDEO_SESSION = VideoStreamSession(width=128, height=96)
+
+
+def _arr_to_jpg_b64(arr: np.ndarray, quality: int = 86) -> str:
+    im = Image.fromarray((np.clip(arr, 0.0, 1.0) * 255.0).astype(np.uint8))
+    buf = io.BytesIO()
+    im.save(buf, format="JPEG", quality=quality)
+    return base64.b64encode(buf.getvalue()).decode("ascii")
 
 
 def _arr_to_png_b64(arr: np.ndarray) -> str:
@@ -140,6 +150,68 @@ class _Handler(BaseHTTPRequestHandler):
                     "eq_random_spp": res["eq_random_spp"],
                     "eq_random_ms": res["eq_random_ms"],
                     "speedup_eq": res["speedup_eq"],
+                })
+
+            if self.path == "/api/video/reset":
+                w = max(64, min(192, int(req.get("width", 128))))
+                h = max(48, min(144, int(req.get("height", 96))))
+                with _VIDEO_LOCK:
+                    _VIDEO_SESSION.reset(width=w, height=h)
+                return self._send_json({"ok": True, "width": w, "height": h})
+
+            if self.path == "/api/video/burst":
+                frames = max(4, min(60, int(req.get("frames", 18))))
+                with _VIDEO_LOCK:
+                    _VIDEO_SESSION.trigger_burst(frames=frames)
+                return self._send_json({"ok": True, "frames": frames})
+
+            if self.path == "/api/video/step":
+                w = max(64, min(192, int(req.get("width", 128))))
+                h = max(48, min(144, int(req.get("height", int(round(w * 0.75))))))
+                fps = max(4.0, min(30.0, float(req.get("fps", 12.0))))
+                scene = str(req.get("scene", "planet"))
+                limit_mode = str(req.get("limit_mode", "loss"))
+                loss_pct = float(req.get("loss_pct", 88.0))
+                bw_kbps = float(req.get("bandwidth_kbps", 300.0))
+                ch_mode = str(req.get("channel_mode", "first"))
+                temporal = bool(req.get("temporal", False))
+                with _VIDEO_LOCK:
+                    st = _VIDEO_SESSION.step(
+                        scene=scene,
+                        width=w,
+                        height=h,
+                        fps=fps,
+                        limit_mode=limit_mode,
+                        loss_pct=loss_pct,
+                        bandwidth_kbps=bw_kbps,
+                        channel_mode=ch_mode,
+                        temporal=temporal,
+                    )
+                panels = []
+                for key in ("raw", "random", "galois"):
+                    v = st["results"][key]
+                    panels.append({
+                        "key": key,
+                        "label": v["label"],
+                        "psnr": round(v["psnr"], 2),
+                        "rmse": round(v["rmse"], 4),
+                        "max_hole_r": round(v["max_hole_r"], 2),
+                        "image_b64": _arr_to_jpg_b64(v["image"], quality=88),
+                    })
+                return self._send_json({
+                    "frame_idx": st["frame_idx"],
+                    "t": st["t"],
+                    "width": st["width"],
+                    "height": st["height"],
+                    "raw_kbps": st["raw_kbps"],
+                    "eff_kbps": st["eff_kbps"],
+                    "loss_pct": st["loss_pct"],
+                    "keep_pct": st["keep_pct"],
+                    "burst_active": st["burst_active"],
+                    "temporal": st["temporal"],
+                    "ms": st["ms"],
+                    "original_b64": _arr_to_jpg_b64(st["original"], quality=90),
+                    "panels": panels,
                 })
         except Exception as exc:
             return self._send_json({"error": str(exc)}, 500)

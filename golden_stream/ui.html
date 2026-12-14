@@ -34,14 +34,21 @@
   .note{font-size:12px;color:var(--mut);background:var(--card);border:1px solid var(--bd);border-radius:6px;padding:10px}
   .hide{display:none!important}
   .status{font-size:12px;color:var(--ok);min-height:18px}
-  @media(max-width:860px){main{grid-template-columns:1fr}}
+  .btn.danger{background:#ef4444;color:#fff}
+  .vgrid{display:grid;grid-template-columns:repeat(2,minmax(220px,1fr));gap:12px}
+  .spark{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:10px}
+  .spark svg{width:100%;height:110px;display:block}
+  .badge{display:inline-block;padding:2px 7px;border-radius:4px;font-size:11px;font-family:ui-monospace,Consolas,monospace;background:var(--card);border:1px solid var(--bd);color:var(--fg)}
+  .badge.burst{background:#7f1d1d;border-color:#ef4444;color:#fecaca}
+  @media(max-width:860px){main{grid-template-columns:1fr}.vgrid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
 <header>
   <h1>Golden Stream <span class="sub">· |Δx| · |Δx'| ≥ 1 · Z[τ]</span></h1>
   <div class="tabs">
-    <button class="tab active" id="t-stream" onclick="setTab('stream')">Galois Shadow Streaming</button>
+    <button class="tab active" id="t-stream" onclick="setTab('stream')">Image Shadow Stream</button>
+    <button class="tab" id="t-vid" onclick="setTab('vid')">Live Video Broadcast</button>
     <button class="tab" id="t-rt" onclick="setTab('rt')">QMC Raytracing (R₂ + Fib)</button>
   </div>
 </header>
@@ -85,6 +92,80 @@
   <div class="work"><div id="g-stream" class="grid"></div></div>
 </main>
 
+<main id="p-vid" class="hide">
+  <div class="side">
+    <div class="row" style="gap:6px">
+      <button class="btn" style="flex:1" id="b-vid-play" onclick="toggleVideo()">▶ Start Broadcast</button>
+      <button class="btn sec" style="padding:10px 12px" onclick="resetVideo()" title="Reset stream">↻</button>
+    </div>
+    <button class="btn danger" onclick="triggerBurst()">⚡ Simulate 96% Burst Blackout (1.5 s)</button>
+    <label>Live video scene
+      <select id="vid-scene">
+        <option value="planet">Orbiting Planet &amp; Moon</option>
+        <option value="drone">Drone Radar &amp; Moving Targets</option>
+        <option value="horizon">FPV Flying Horizon &amp; Road</option>
+      </select>
+    </label>
+    <label>Channel constraint
+      <select id="vid-limit" onchange="toggleVidLimit()">
+        <option value="loss">Packet loss % (fixed erasure rate)</option>
+        <option value="kbps">Bandwidth cap (kbps ceiling)</option>
+      </select>
+    </label>
+    <label id="vid-loss-wrap">
+      <div class="row"><span>Packet loss</span><b id="v-vloss">88%</b></div>
+      <input id="vid-loss" type="range" min="10" max="96" step="1" value="88" oninput="v('v-vloss',this.value+'%')"/>
+    </label>
+    <label id="vid-bw-wrap" class="hide">
+      <div class="row"><span>Channel bandwidth cap</span><b id="v-vbw">350 kbps</b></div>
+      <input id="vid-bw" type="range" min="80" max="3600" step="20" value="350" oninput="v('v-vbw',this.value+' kbps')"/>
+      <span style="font-size:11px;color:var(--mut)">Raw uncompressed RGB stream is ~3540 kbps at 128×96 @ 12 fps.</span>
+    </label>
+    <label>Failure / transmission mode
+      <select id="vid-mode">
+        <option value="first">Prefix only (bandwidth truncated each frame)</option>
+        <option value="rolling">Rolling window (continuous stream slices)</option>
+        <option value="blackout">Contiguous mid-frame blackout</option>
+        <option value="jammer">Periodic jammer (period = 32)</option>
+      </select>
+    </label>
+    <label>
+      <div class="row"><span>Frame resolution</span><b id="v-vw">128×96</b></div>
+      <input id="vid-w" type="range" min="80" max="160" step="16" value="128" oninput="v('v-vw',this.value+'×'+Math.round(this.value*0.75))"/>
+    </label>
+    <label style="flex-direction:row;align-items:center;gap:8px;color:var(--fg);cursor:pointer">
+      <input id="vid-temp" type="checkbox"/>
+      <span>Progressive temporal buffer (accumulate across frames)</span>
+    </label>
+    <div class="status" id="st-vid">Press Start Broadcast to stream live video over the lossy channel.</div>
+    <div class="note">
+      Every frame is sent over the <b>exact same channel budget</b> simultaneously as Raw Raster, Random Interleave, and <b>Galois Shadow Z[τ]²</b>.
+      Drag the packet-loss or bandwidth slider <b>live while streaming</b>, or hit <b>Burst Blackout</b> to watch Raw tear apart while Galois stays legible.
+    </div>
+  </div>
+  <div class="work">
+    <div class="row" style="flex-wrap:wrap;gap:8px">
+      <span class="badge" id="vb-frame">frame #0</span>
+      <span class="badge" id="vb-rate">rate: — kbps</span>
+      <span class="badge" id="vb-loss">loss: —</span>
+      <span class="badge" id="vb-ms">decode: — ms</span>
+    </div>
+    <div class="vgrid">
+      <div class="tile"><div class="t"><span>Original Broadcast (100%)</span><span id="vm-orig" class="m"></span></div><img id="vi-orig"/></div>
+      <div class="tile"><div class="t"><span>Raw Raster</span><span id="vm-raw" class="m"></span></div><img id="vi-raw"/></div>
+      <div class="tile"><div class="t"><span>Random Interleave</span><span id="vm-rand" class="m"></span></div><img id="vi-rand"/></div>
+      <div class="tile best"><div class="t"><span>Galois Shadow Z[τ]²</span><span id="vm-gal" class="m"></span></div><img id="vi-gal"/></div>
+    </div>
+    <div class="spark">
+      <div class="row" style="margin-bottom:6px">
+        <span style="font-weight:600">Live PSNR (dB) — last 80 frames</span>
+        <span class="m"><span style="color:#f59e0b">■ Galois Z[τ]²</span> · <span style="color:#60a5fa">■ Random</span> · <span style="color:#94a3b8">■ Raw</span></span>
+      </div>
+      <svg id="vid-chart" viewBox="0 0 640 110" preserveAspectRatio="none"></svg>
+    </div>
+  </div>
+</main>
+
 <main id="p-rt" class="hide">
   <div class="side">
     <div class="row" style="gap:6px">
@@ -124,9 +205,13 @@ const v = (id, txt) => $(id).textContent = txt;
 
 function setTab(t){
   $('p-stream').classList.toggle('hide', t !== 'stream');
+  $('p-vid').classList.toggle('hide', t !== 'vid');
   $('p-rt').classList.toggle('hide', t !== 'rt');
   $('t-stream').classList.toggle('active', t === 'stream');
+  $('t-vid').classList.toggle('active', t === 'vid');
   $('t-rt').classList.toggle('active', t === 'rt');
+  if(t !== 'vid' && vidPlaying) stopVideo();
+  if(t === 'vid' && !vidEverRan){ vidEverRan = true; stepVideoOnce(); }
 }
 function toggleUpload(){
   $('s-up-wrap').classList.toggle('hide', $('s-src').value !== 'upload');
@@ -228,6 +313,131 @@ function downloadStrip(){
   a.href = 'data:image/png;base64,' + lastStripB64;
   a.download = 'golden_stream_comparison.png';
   a.click();
+}
+let vidPlaying = false, vidBusy = false, vidEverRan = false;
+let vidHist = {raw: [], rand: [], gal: []};
+
+function toggleVidLimit(){
+  const m = $('vid-limit').value;
+  $('vid-loss-wrap').classList.toggle('hide', m !== 'loss');
+  $('vid-bw-wrap').classList.toggle('hide', m !== 'kbps');
+}
+function toggleVideo(){
+  if(vidPlaying) stopVideo();
+  else startVideo();
+}
+function startVideo(){
+  vidPlaying = true;
+  $('b-vid-play').textContent = '⏸ Pause Broadcast';
+  $('b-vid-play').classList.add('danger');
+  vidLoop();
+}
+function stopVideo(){
+  vidPlaying = false;
+  $('b-vid-play').textContent = '▶ Start Broadcast';
+  $('b-vid-play').classList.remove('danger');
+}
+async function resetVideo(){
+  const w = Number($('vid-w').value);
+  await fetch('/api/video/reset', {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({width: w, height: Math.round(w * 0.75)})
+  });
+  vidHist = {raw: [], rand: [], gal: []};
+  renderVidChart();
+  if(!vidPlaying) await stepVideoOnce();
+}
+async function triggerBurst(){
+  await fetch('/api/video/burst', {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({frames: 18})
+  });
+  if(!vidPlaying) startVideo();
+}
+async function stepVideoOnce(){
+  if(vidBusy) return;
+  vidBusy = true;
+  try{
+    const w = Number($('vid-w').value);
+    const resp = await fetch('/api/video/step', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        scene: $('vid-scene').value,
+        width: w,
+        height: Math.round(w * 0.75),
+        fps: 12,
+        limit_mode: $('vid-limit').value,
+        loss_pct: Number($('vid-loss').value),
+        bandwidth_kbps: Number($('vid-bw').value),
+        channel_mode: $('vid-mode').value,
+        temporal: $('vid-temp').checked,
+      })
+    });
+    const d = await resp.json();
+    if(d.error) throw new Error(d.error);
+    $('vi-orig').src = 'data:image/jpeg;base64,' + d.original_b64;
+    $('vm-orig').textContent = `${d.width}×${d.height} · ${d.raw_kbps} kbps`;
+    const pRaw = d.panels.find(x => x.key === 'raw');
+    const pRand = d.panels.find(x => x.key === 'random');
+    const pGal = d.panels.find(x => x.key === 'galois');
+    $('vi-raw').src = 'data:image/jpeg;base64,' + pRaw.image_b64;
+    $('vm-raw').textContent = `${pRaw.psnr.toFixed(1)} dB · hole ${pRaw.max_hole_r.toFixed(1)}`;
+    $('vi-rand').src = 'data:image/jpeg;base64,' + pRand.image_b64;
+    $('vm-rand').textContent = `${pRand.psnr.toFixed(1)} dB · hole ${pRand.max_hole_r.toFixed(1)}`;
+    $('vi-gal').src = 'data:image/jpeg;base64,' + pGal.image_b64;
+    $('vm-gal').textContent = `${pGal.psnr.toFixed(1)} dB · hole ${pGal.max_hole_r.toFixed(1)}`;
+
+    $('vb-frame').textContent = `frame #${d.frame_idx} · t=${d.t.toFixed(1)}s`;
+    $('vb-rate').textContent = `channel: ${d.eff_kbps} / ${d.raw_kbps} kbps`;
+    const lb = $('vb-loss');
+    lb.textContent = d.burst_active ? `⚡ BURST BLACKOUT (${d.loss_pct}% loss)` : `loss: ${d.loss_pct}% (${d.keep_pct}% kept)`;
+    lb.classList.toggle('burst', !!d.burst_active);
+    $('vb-ms').textContent = `decode: ${d.ms} ms`;
+
+    const gain = (pGal.psnr - pRand.psnr);
+    const gainRaw = (pGal.psnr - pRaw.psnr);
+    $('st-vid').textContent = `Galois advantage: ${gain >= 0 ? '+' : ''}${gain.toFixed(2)} dB vs Random · ${gainRaw >= 0 ? '+' : ''}${gainRaw.toFixed(2)} dB vs Raw.`;
+
+    vidHist.raw.push(pRaw.psnr); vidHist.rand.push(pRand.psnr); vidHist.gal.push(pGal.psnr);
+    if(vidHist.gal.length > 80){ vidHist.raw.shift(); vidHist.rand.shift(); vidHist.gal.shift(); }
+    renderVidChart();
+  }catch(e){
+    $('st-vid').textContent = 'Error: ' + e.message;
+    stopVideo();
+  }finally{
+    vidBusy = false;
+  }
+}
+async function vidLoop(){
+  while(vidPlaying){
+    const t0 = performance.now();
+    await stepVideoOnce();
+    const wait = Math.max(10, 85 - (performance.now() - t0));
+    await new Promise(r => setTimeout(r, wait));
+  }
+}
+function renderVidChart(){
+  const svg = $('vid-chart');
+  const n = vidHist.gal.length;
+  if(n < 2){ svg.innerHTML = ''; return; }
+  const all = vidHist.raw.concat(vidHist.rand, vidHist.gal);
+  const lo = Math.max(5, Math.floor(Math.min(...all) - 2));
+  const hi = Math.min(50, Math.ceil(Math.max(...all) + 2));
+  const W = 640, H = 110, pad = 10;
+  const poly = (arr, col, sw) => {
+    const pts = arr.map((val, i) => {
+      const x = pad + (W - 2*pad) * (i / Math.max(1, n - 1));
+      const y = H - pad - (H - 2*pad) * ((val - lo) / Math.max(1, hi - lo));
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    }).join(' ');
+    return `<polyline fill="none" stroke="${col}" stroke-width="${sw}" points="${pts}"/>`;
+  };
+  const grid = [lo, Math.round((lo+hi)/2), hi].map(val => {
+    const y = H - pad - (H - 2*pad) * ((val - lo) / Math.max(1, hi - lo));
+    return `<line x1="${pad}" y1="${y.toFixed(1)}" x2="${W-pad}" y2="${y.toFixed(1)}" stroke="#1f2c3d" stroke-width="1"/>`
+      + `<text x="${pad+2}" y="${(y-2).toFixed(1)}" fill="#8b9bb0" font-size="10" font-family="monospace">${val} dB</text>`;
+  }).join('');
+  svg.innerHTML = grid + poly(vidHist.raw, '#94a3b8', 1.5) + poly(vidHist.rand, '#60a5fa', 1.8) + poly(vidHist.gal, '#f59e0b', 2.4);
 }
 runStream();
 </script>

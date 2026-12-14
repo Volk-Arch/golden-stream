@@ -1,0 +1,55 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "golden-stream"
+version = "0.1.0"
+description = "Blackout-resilient Galois shadow streaming (|dx|*|dx'| >= 1) and Golden R2 + Fibonacci sphere raytracing with an interactive browser demo"
+readme = "README.md"
+license = "Apache-2.0"
+authors = [{ name = "Igor Kriusov" }]
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=1.24",
+    "scipy>=1.11",
+    "pillow>=10.0",
+]
+keywords = [
+    "golden-ratio",
+    "quasicrystal",
+    "galois-conjugate",
+    "interleaver",
+    "packet-loss",
+    "progressive-streaming",
+    "raytracing",
+    "quasi-monte-carlo",
+    "fibonacci-sphere",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Multimedia :: Graphics :: 3D Rendering",
+    "Topic :: Scientific/Engineering :: Mathematics",
+    "Topic :: System :: Networking",
+]
+
+[project.scripts]
+golden-stream = "golden_stream.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/Volk-Arch/golden-stream"
+Repository = "https://github.com/Volk-Arch/golden-stream"
+Issues = "https://github.com/Volk-Arch/golden-stream/issues"
+
+[tool.setuptools.packages.find]
+include = ["golden_stream*"]
+
+[tool.setuptools.package-data]
+golden_stream = ["ui.html"]

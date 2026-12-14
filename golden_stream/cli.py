@@ -139,6 +139,12 @@ def main():
     size = getattr(args, "size", 128)
     out = getattr(args, "out", "galois_result.png")
 
+    if img_path and not Path(img_path).is_file():
+        raise SystemExit(
+            f"Image file not found: {img_path}\n"
+            f"Pass an existing PNG/JPG/WebP path, or omit the path to run on the built-in demo:\n"
+            f"  python run.py image --mode {mode} --drop {loss:g} --out {out}"
+        )
     img = load_image_array(img_path, max_side=size) if img_path else make_demo_image(size, size)
     exp = run_stream_experiment(img, loss_pct=loss, mode=mode)
     print(f"=== Galois Shadow Streaming ({exp['width']}x{exp['height']}, mode={mode}, kept={exp['keep_pct']}%) ===")

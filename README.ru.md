@@ -76,14 +76,20 @@ python run.py
 
 ### 2. Команды CLI
 
+Полный бенчмарк (1D + 2D + рейтрейсинг):
 ```bash
-# Полный бенчмарк (1D + 2D + рейтрейсинг)
 python run.py bench
+```
 
-# Прогнать свою картинку и сохранить PNG-сравнение
-python run.py image photo.jpg --mode first --drop 90 --out result.png
+Тест передачи картинки (без пути берёт встроенную демо-сцену; можно передать путь к своему JPG/PNG/WebP):
+```bash
+python run.py image --mode first --drop 90 --out result.png
+# Со своей фотографией:
+# python run.py image C:/path/to/your_photo.jpg --mode first --drop 90 --out result.png
+```
 
-# Отрендерить сравнение рейтрейсинга
+Сравнение рейтрейсинга:
+```bash
 python run.py raytrace --spp 16 --size 240 --out raytrace.png
 ```
 

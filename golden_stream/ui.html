@@ -70,8 +70,9 @@
       <input id="s-loss" type="range" min="10" max="95" step="1" value="90" oninput="v('v-loss',this.value+'%')"/>
     </label>
     <label>
-      <div class="row"><span>Resolution (max side)</span><b id="v-size">128 px</b></div>
+      <div class="row"><span>Working resolution (max side)</span><b id="v-size">128 px</b></div>
       <input id="s-size" type="range" min="64" max="224" step="16" value="128" oninput="v('v-size',this.value+' px')"/>
+      <span style="font-size:11px;color:var(--mut)">Downscales your photo so its longest side fits this size (higher = sharper, slower).</span>
     </label>
     <button class="btn" id="b-stream" onclick="runStream()">Run Streaming Test</button>
     <button class="btn sec hide" id="b-dl" onclick="downloadStrip()">Download Comparison PNG</button>
@@ -94,6 +95,15 @@
       <div class="row"><span>Width</span><b id="v-rw">240 px</b></div>
       <input id="r-w" type="range" min="160" max="360" step="40" value="240" oninput="v('v-rw',this.value+' px')"/>
     </label>
+    <button class="btn" id="b-rt" onclick="runRT()">Render Comparison</button>
+    <div class="status" id="st-rt"></div>
+    <div class="note">
+      Compares <b>Random MC</b>, <b>Regular Grid</b>, and <b>Golden R₂ + Fibonacci sphere</b> against a high-spp reference on soft area shadows + Ambient Occlusion.
+    </div>
+  </div>
+  <div class="work"><div id="g-rt" class="grid"></div></div>
+</main>
+
 <script>
 let lastStripB64 = null;
 const $ = id => document.getElementById(id);
@@ -197,12 +207,3 @@ runStream();
 </script>
 </body>
 </html>
-
-    <button class="btn" id="b-rt" onclick="runRT()">Render Comparison</button>
-    <div class="status" id="st-rt"></div>
-    <div class="note">
-      Compares <b>Random MC</b>, <b>Regular Grid</b>, and <b>Golden R₂ + Fibonacci sphere</b> against a high-spp reference on soft area shadows + Ambient Occlusion.
-    </div>
-  </div>
-  <div class="work"><div id="g-rt" class="grid"></div></div>
-</main>

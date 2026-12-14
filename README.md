@@ -77,14 +77,20 @@ Running `python run.py` opens `http://127.0.0.1:8780`, where you can:
 
 ### 2. CLI Commands
 
+Run the full 1D + 2D + raytracing benchmark:
 ```bash
-# Run full 1D + 2D + raytracing benchmark
 python run.py bench
+```
 
-# Test Galois streaming on your own photo and save comparison PNG
-python run.py image path/to/photo.jpg --mode first --drop 90 --out result.png
+Run the image streaming test (uses built-in demo scene, or pass a path to your own JPG/PNG/WebP):
+```bash
+python run.py image --mode first --drop 90 --out result.png
+# With your own photo:
+# python run.py image C:/path/to/your_photo.jpg --mode first --drop 90 --out result.png
+```
 
-# Render soft-shadow raytracing comparison
+Render soft-shadow raytracing comparison:
+```bash
 python run.py raytrace --spp 16 --size 240 --out raytrace.png
 ```
 

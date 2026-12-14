@@ -107,8 +107,13 @@ def make_demo_image(h: int = 160, w: int = 160) -> np.ndarray:
 
 def build_keep_mask(n: int, loss_pct: float, mode: str = "first", jam_period: int = 32) -> np.ndarray:
     """Return boolean mask of transmitted stream positions that SURVIVED the channel."""
-    keep_frac = max(0.02, min(0.98, 1.0 - float(loss_pct) / 100.0))
+    loss = float(loss_pct)
+    if mode == "none" or loss <= 0.0:
+        return np.ones(n, dtype=bool)
+    keep_frac = max(0.015, min(1.0, 1.0 - loss / 100.0))
     k = max(8, int(round(keep_frac * n)))
+    if k >= n:
+        return np.ones(n, dtype=bool)
     idx = np.arange(n)
     if mode == "first":
         return idx < k

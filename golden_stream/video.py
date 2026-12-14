@@ -16,6 +16,8 @@ from .galois import build_keep_mask, galois_orders_2d
 
 def _fast_inpaint_2d(img: np.ndarray, mask: np.ndarray) -> np.ndarray:
     """Fast multi-scale normalized Gaussian convolution (~1-2 ms for 128x96 RGB)."""
+    if bool(mask.all()):
+        return img.astype(np.float32).copy()
     m = mask.astype(np.float32)
     h, w = m.shape
     if m.sum() == 0:
@@ -50,11 +52,15 @@ def _fast_inpaint_2d(img: np.ndarray, mask: np.ndarray) -> np.ndarray:
 def _psnr(ref: np.ndarray, est: np.ndarray) -> tuple[float, float]:
     diff = ref.astype(np.float32) - est.astype(np.float32)
     rmse = float(np.sqrt(np.mean(diff * diff)))
-    psnr = float(20.0 * math.log10(1.0 / max(rmse, 1e-7)))
+    if rmse < 1e-6:
+        return 60.0, 0.0
+    psnr = float(min(60.0, 20.0 * math.log10(1.0 / rmse)))
     return psnr, rmse
 
 
 def _max_hole(mask: np.ndarray) -> float:
+    if bool(mask.all()):
+        return 0.0
     if not np.any(mask):
         return float(max(mask.shape))
     return float(distance_transform_edt(~mask).max())
@@ -144,6 +150,7 @@ def render_video_frame(scene: str, t: float, h: int = 96, w: int = 128) -> np.nd
         R = sky * (sky_r * (1 - sun) + sun * 1.00) + (1 - sky) * gnd_r
         G = sky * (sky_g * (1 - sun) + sun * 0.92) + (1 - sky) * gnd_g
         B = sky * (sky_b * (1 - sun) + sun * 0.60) + (1 - sky) * gnd_b
+        return np.clip(np.stack([R, G, B], axis=-1), 0.0, 1.0).astype(np.float32)
 
     # Default: "planet" — orbiting planet, tilted ring, circling moon, drifting nebula
     px = 0.10 * math.sin(0.55 * t)
@@ -244,32 +251,58 @@ class VideoStreamSession:
         frame = render_video_frame(scene, self.t, h=h, w=w)
 
         raw_kbps = (n * 24.0 * fps) / 1000.0
-        if limit_mode == "kbps":
-            keep_frac = max(0.015, min(0.98, float(bandwidth_kbps) / max(raw_kbps, 1e-6)))
-            eff_loss = (1.0 - keep_frac) * 100.0
-            eff_kbps = raw_kbps * keep_frac
-        else:
-            eff_loss = max(5.0, min(97.0, float(loss_pct)))
-            keep_frac = 1.0 - eff_loss / 100.0
-            eff_kbps = raw_kbps * keep_frac
+        idx = np.arange(n)
 
+        # 1) Bandwidth cap: limits how many pixels per frame fit into the wire
+        bw_cap = float(bandwidth_kbps)
+        if bw_cap <= 0.0 or bw_cap >= raw_kbps:
+            k_bw = n
+            bw_mask = np.ones(n, dtype=bool)
+        else:
+            bw_frac = max(0.015, min(1.0, bw_cap / max(raw_kbps, 1e-6)))
+            k_bw = max(8, int(round(bw_frac * n)))
+            if channel_mode == "rolling":
+                start = (self.frame_idx * k_bw) % n
+                if start + k_bw <= n:
+                    bw_mask = (idx >= start) & (idx < start + k_bw)
+                else:
+                    bw_mask = (idx >= start) | (idx < (start + k_bw) % n)
+            else:
+                bw_mask = idx < k_bw
+
+        # 2) Packet-loss / failure impairment applied simultaneously on top of bandwidth cap
+        user_loss = max(0.0, min(97.0, float(loss_pct)))
         burst_active = self.burst_frames_left > 0
         if burst_active:
             self.burst_frames_left -= 1
-            eff_loss = 96.0
-            keep_frac = 0.04
-            eff_kbps = raw_kbps * keep_frac
-
-        if channel_mode == "rolling":
-            k = max(8, int(round(keep_frac * n)))
-            start = (self.frame_idx * k) % n
-            idx = np.arange(n)
-            if start + k <= n:
-                keep_stream = (idx >= start) & (idx < start + k)
-            else:
-                keep_stream = (idx >= start) | (idx < (start + k) % n)
+            eff_fail_mode = "first" if channel_mode == "none" else channel_mode
+            fail_loss = 96.0
         else:
-            keep_stream = build_keep_mask(n, loss_pct=eff_loss, mode=channel_mode)
+            eff_fail_mode = channel_mode
+            fail_loss = user_loss
+
+        if eff_fail_mode == "none" or fail_loss <= 0.0:
+            fail_mask = np.ones(n, dtype=bool)
+        elif eff_fail_mode == "rolling":
+            k_loss = max(8, int(round((1.0 - fail_loss / 100.0) * n)))
+            start = (self.frame_idx * k_loss) % n
+            if start + k_loss <= n:
+                fail_mask = (idx >= start) & (idx < start + k_loss)
+            else:
+                fail_mask = (idx >= start) | (idx < (start + k_loss) % n)
+        else:
+            # Apply failure erasure proportionally within the active bandwidth slice
+            if k_bw < n and eff_fail_mode in ("first", "middle", "blackout", "jammer"):
+                sub_mask = build_keep_mask(k_bw, loss_pct=fail_loss, mode=eff_fail_mode)
+                fail_mask = np.zeros(n, dtype=bool)
+                fail_mask[:k_bw] = sub_mask
+            else:
+                fail_mask = build_keep_mask(n, loss_pct=fail_loss, mode=eff_fail_mode)
+
+        keep_stream = bw_mask & fail_mask
+        keep_frac = float(keep_stream.mean())
+        eff_loss = (1.0 - keep_frac) * 100.0
+        eff_kbps = raw_kbps * keep_frac
 
         def _apply(order: np.ndarray, prev_buf: np.ndarray) -> tuple[np.ndarray, float, float, float]:
             surv = order[keep_stream]
@@ -284,7 +317,7 @@ class VideoStreamSession:
             psnr, rmse = _psnr(frame, rec)
             return rec, psnr, rmse, _max_hole(mask2d)
 
-        ord_gal = self.ord_gal_morton if channel_mode in ("rolling", "middle", "blackout", "jammer") else self.ord_gal_rad
+        ord_gal = self.ord_gal_morton if eff_fail_mode in ("rolling", "middle", "blackout", "jammer") else self.ord_gal_rad
         rec_raw, psnr_raw, rmse_raw, hole_raw = _apply(self.ord_raw, self.buf_raw)
         rec_rand, psnr_rand, rmse_rand, hole_rand = _apply(self.ord_rand, self.buf_rand)
         rec_gal, psnr_gal, rmse_gal, hole_gal = _apply(ord_gal, self.buf_gal)
@@ -311,5 +344,3 @@ class VideoStreamSession:
                 "galois": {"label": "Galois Shadow Z[τ]²", "image": rec_gal, "psnr": psnr_gal, "rmse": rmse_gal, "max_hole_r": hole_gal},
             },
         }
-
-        return np.clip(np.stack([R, G, B], axis=-1), 0.0, 1.0).astype(np.float32)

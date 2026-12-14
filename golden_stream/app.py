@@ -80,7 +80,7 @@ class _Handler(BaseHTTPRequestHandler):
             if self.path == "/api/stream":
                 t0 = time.perf_counter()
                 size = max(32, min(256, int(req.get("size", 128))))
-                loss_pct = max(5.0, min(97.0, float(req.get("loss_pct", 90.0))))
+                loss_pct = max(0.0, min(97.0, float(req.get("loss_pct", 90.0))))
                 mode = str(req.get("mode", "first"))
                 img_b64 = req.get("image_b64")
                 if img_b64:
@@ -170,9 +170,9 @@ class _Handler(BaseHTTPRequestHandler):
                 h = max(48, min(144, int(req.get("height", int(round(w * 0.75))))))
                 fps = max(4.0, min(30.0, float(req.get("fps", 12.0))))
                 scene = str(req.get("scene", "planet"))
-                limit_mode = str(req.get("limit_mode", "loss"))
-                loss_pct = float(req.get("loss_pct", 88.0))
-                bw_kbps = float(req.get("bandwidth_kbps", 300.0))
+                limit_mode = str(req.get("limit_mode", "both"))
+                loss_pct = max(0.0, min(97.0, float(req.get("loss_pct", 88.0))))
+                bw_kbps = float(req.get("bandwidth_kbps", 4000.0))
                 ch_mode = str(req.get("channel_mode", "first"))
                 temporal = bool(req.get("temporal", False))
                 with _VIDEO_LOCK:

@@ -14,9 +14,9 @@
   .tabs{display:flex;gap:8px}
   .tab{padding:7px 14px;border:1px solid var(--bd);background:transparent;color:var(--mut);border-radius:6px;cursor:pointer;font-size:13px}
   .tab.active{background:var(--card);color:var(--fg);border-color:var(--acc)}
-  main{display:grid;grid-template-columns:320px 1fr;gap:16px;padding:16px;min-height:calc(100vh - 58px)}
+  main{display:grid;grid-template-columns:320px 1fr;gap:16px;padding:16px;min-height:calc(100vh - 58px);max-width:1440px;margin:0 auto}
   .side{background:var(--panel);border:1px solid var(--bd);border-radius:8px;padding:14px;display:flex;flex-direction:column;gap:12px;height:fit-content}
-  .work{background:var(--panel);border:1px solid var(--bd);border-radius:8px;padding:16px;display:flex;flex-direction:column;gap:14px}
+  .work{background:var(--panel);border:1px solid var(--bd);border-radius:8px;padding:16px;display:flex;flex-direction:column;gap:14px;min-width:0}
   label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mut)}
   select,input[type=file],input[type=range]{width:100%;accent-color:var(--acc)}
   select,input[type=file]{background:var(--card);color:var(--fg);border:1px solid var(--bd);border-radius:6px;padding:7px;font-size:13px}
@@ -35,8 +35,10 @@
   .hide{display:none!important}
   .status{font-size:12px;color:var(--ok);min-height:18px}
   .btn.danger{background:#ef4444;color:#fff}
-  .vgrid{display:grid;grid-template-columns:repeat(2,minmax(220px,1fr));gap:12px}
-  .spark{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:10px}
+  .vgrid{display:grid;grid-template-columns:repeat(2,minmax(200px,1fr));gap:10px;max-width:920px}
+  .vgrid .tile{padding:8px}
+  .vgrid .tile img{width:100%;max-height:240px;object-fit:contain;aspect-ratio:4/3}
+  .spark{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:10px;max-width:920px}
   .spark svg{width:100%;height:110px;display:block}
   .badge{display:inline-block;padding:2px 7px;border-radius:4px;font-size:11px;font-family:ui-monospace,Consolas,monospace;background:var(--card);border:1px solid var(--bd);color:var(--fg)}
   .badge.burst{background:#7f1d1d;border-color:#ef4444;color:#fecaca}
@@ -70,11 +72,12 @@
         <option value="middle">Middle slice only (join mid-broadcast)</option>
         <option value="blackout">Contiguous blackout in the middle</option>
         <option value="jammer">Periodic jammer (period = 32)</option>
+        <option value="none">None (ideal channel, no loss)</option>
       </select>
     </label>
     <label>
       <div class="row"><span>Packet loss</span><b id="v-loss">90%</b></div>
-      <input id="s-loss" type="range" min="10" max="95" step="1" value="90" oninput="v('v-loss',this.value+'%')"/>
+      <input id="s-loss" type="range" min="0" max="96" step="1" value="90" oninput="v('v-loss',this.value+'%')"/>
     </label>
     <label>
       <div class="row"><span>Working resolution (max side)</span><b id="v-size">128 px</b></div>
@@ -100,34 +103,29 @@
     </div>
     <button class="btn danger" onclick="triggerBurst()">⚡ Simulate 96% Burst Blackout (1.5 s)</button>
     <label>Live video scene
-      <select id="vid-scene">
+      <select id="vid-scene" onchange="if(!vidPlaying) stepVideoOnce()">
         <option value="planet">Orbiting Planet &amp; Moon</option>
         <option value="drone">Drone Radar &amp; Moving Targets</option>
         <option value="horizon">FPV Flying Horizon &amp; Road</option>
       </select>
     </label>
-    <label>Channel constraint
-      <select id="vid-limit" onchange="toggleVidLimit()">
-        <option value="loss">Packet loss % (fixed erasure rate)</option>
-        <option value="kbps">Bandwidth cap (kbps ceiling)</option>
-      </select>
-    </label>
-    <label id="vid-loss-wrap">
-      <div class="row"><span>Packet loss</span><b id="v-vloss">88%</b></div>
-      <input id="vid-loss" type="range" min="10" max="96" step="1" value="88" oninput="v('v-vloss',this.value+'%')"/>
-    </label>
-    <label id="vid-bw-wrap" class="hide">
-      <div class="row"><span>Channel bandwidth cap</span><b id="v-vbw">350 kbps</b></div>
-      <input id="vid-bw" type="range" min="80" max="3600" step="20" value="350" oninput="v('v-vbw',this.value+' kbps')"/>
-      <span style="font-size:11px;color:var(--mut)">Raw uncompressed RGB stream is ~3540 kbps at 128×96 @ 12 fps.</span>
-    </label>
     <label>Failure / transmission mode
-      <select id="vid-mode">
+      <select id="vid-mode" onchange="if(!vidPlaying) stepVideoOnce()">
         <option value="first">Prefix only (bandwidth truncated each frame)</option>
         <option value="rolling">Rolling window (continuous stream slices)</option>
         <option value="blackout">Contiguous mid-frame blackout</option>
         <option value="jammer">Periodic jammer (period = 32)</option>
+        <option value="none">None (failure off — ideal / BW cap only)</option>
       </select>
+    </label>
+    <label>
+      <div class="row"><span>Packet loss</span><b id="v-vloss">88%</b></div>
+      <input id="vid-loss" type="range" min="0" max="96" step="1" value="88" oninput="v('v-vloss',this.value+'%');if(!vidPlaying)stepVideoOnce()"/>
+    </label>
+    <label>
+      <div class="row"><span>Channel bandwidth cap</span><b id="v-vbw">Unlimited</b></div>
+      <input id="vid-bw" type="range" min="80" max="4000" step="40" value="4000" oninput="v('v-vbw',Number(this.value)>=4000?'Unlimited':this.value+' kbps');if(!vidPlaying)stepVideoOnce()"/>
+      <span style="font-size:11px;color:var(--mut)">Works together with packet loss. Raw RGB stream ≈ 3540 kbps (128×96 @ 12 fps).</span>
     </label>
     <label>
       <div class="row"><span>Frame resolution</span><b id="v-vw">128×96</b></div>
@@ -317,11 +315,6 @@ function downloadStrip(){
 let vidPlaying = false, vidBusy = false, vidEverRan = false;
 let vidHist = {raw: [], rand: [], gal: []};
 
-function toggleVidLimit(){
-  const m = $('vid-limit').value;
-  $('vid-loss-wrap').classList.toggle('hide', m !== 'loss');
-  $('vid-bw-wrap').classList.toggle('hide', m !== 'kbps');
-}
 function toggleVideo(){
   if(vidPlaying) stopVideo();
   else startVideo();
@@ -366,9 +359,9 @@ async function stepVideoOnce(){
         width: w,
         height: Math.round(w * 0.75),
         fps: 12,
-        limit_mode: $('vid-limit').value,
+        limit_mode: 'both',
         loss_pct: Number($('vid-loss').value),
-        bandwidth_kbps: Number($('vid-bw').value),
+        bandwidth_kbps: Number($('vid-bw').value) >= 4000 ? 0 : Number($('vid-bw').value),
         channel_mode: $('vid-mode').value,
         temporal: $('vid-temp').checked,
       })

@@ -63,6 +63,18 @@ Now transmit signal samples or image pixels **sorted by their Galois shadow** (i
 
 With **only 8% of pixels received**, Raw is a blank backdrop, Block `8×8` washes out the bands and ring, Random tears the ring apart, while **Galois `|s| ≤ r`** preserves the moon, planet stripes, and full ring intact.
 
+### Real-Time Live Video Broadcast (`128×96`, `90%` loss, `~13 ms/frame` on CPU)
+
+To test the idea on a **continuous live video stream** rather than a single still, the studio includes a real-time broadcast simulator (**Live Video Broadcast**): **Raw Raster**, **Random Interleave**, and **Galois Shadow `Z[τ]²`** decode every frame synchronously with the same fast multi-scale reconstructor (`~13 ms` total for all 3 streams on CPU), with live sliders for **packet loss %** or a hard **bandwidth cap (`kbps`)**, a **96% Burst Blackout** trigger, and an optional temporal progressive buffer:
+
+| Live video scene (`90%` loss, per-frame spatial) | Raw Raster | Random Interleave | **Galois `Z[τ]²`** | Galois gain |
+|---|---:|---:|---:|---|
+| **Orbiting Planet & Moon** (`13.0 ms`) | `15.38 dB` (`hole 87.0 px`) | `25.51 dB` (`7.8 px`) | **`28.41 dB` (`3.2 px`)** | **`+2.90 dB`** vs Random, **`+13.03 dB`** vs Raw |
+| **Drone Radar & 3 Targets** (`12.9 ms`) | `16.26 dB` (`87.0 px`) | `23.09 dB` (`7.8 px`) | **`25.02 dB` (`3.2 px`)** | **`+1.93 dB`** vs Random, **`+8.76 dB`** vs Raw |
+| **FPV Flying Horizon & Road** (`13.8 ms`) | `15.38 dB` (`87.0 px`) | `25.39 dB` (`7.8 px`) | **`28.05 dB` (`3.2 px`)** | **`+2.66 dB`** vs Random, **`+12.67 dB`** vs Raw |
+
+Hitting **96% Burst Blackout** mid-stream or throttling the link to `250 kbps` (out of a `3540 kbps` raw RGB feed) tears Raw apart and turns Random blotchy, while **Galois `Z[τ]²`** keeps the scene continuously legible with a worst-case hole radius of just `3.2 px`.
+
 ---
 
 ## Part 2. Soft-Shadow & AO Raytracing: ~6× Fewer Rays With Zero Blue-Noise Textures
@@ -100,7 +112,10 @@ pip install -r requirements.txt
 python run.py
 ```
 
-Opens `http://127.0.0.1:8780` where you can upload any JPG/PNG/WebP photo, choose a failure mode (**First X%**, **Middle slice**, **Contiguous blackout**, **Periodic jammer**), drag loss from `10%` to `95%`, compare **Raw / Block / Random / Galois** side-by-side with **PSNR, RMSE, and worst hole radius**, and download the comparison PNG — or switch to the **QMC Raytracing** tab and tune `spp` and resolution live.
+Opens `http://127.0.0.1:8780` with three live tabs:
+1. **Image Shadow Stream** — upload any JPG/PNG/WebP photo, pick a failure mode, drag loss from `10%` to `95%`, compare **Raw / Block / Random / Galois** with **PSNR, RMSE, and worst hole radius**, and download the comparison PNG.
+2. **Live Video Broadcast** — stream continuous live video (`Planet / Drone / Horizon`), tune **packet loss %** or a **bandwidth cap (`kbps`)** on the fly, trigger **96% Burst Blackout**, toggle temporal accumulation, and watch the live **PSNR** chart.
+3. **QMC Raytracing** — compare **Random MC / Regular Grid / Golden `R₂` + Fibonacci** with independent `spp` sliders (`Equal quality 64 / 36 / 16` shows Golden finishing in `~227 ms` vs Random's `~936 ms` at matching `~40 dB` PSNR — `~4×` faster wall-clock!).
 
 CLI equivalents:
 

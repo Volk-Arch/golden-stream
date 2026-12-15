@@ -1,0 +1,30 @@
+{
+  "title": "golden-stream: Blackout-Resilient Galois Shadow Streaming and Golden R2 + Fibonacci Raytracing",
+  "description": "Zero-overhead Galois-shadow interleaving (|dx|*|dx'| >= 1) for blackout-resilient image, live video, and hybrid DCT/5-3 wavelet streaming, plus Golden R2 + Fibonacci sphere quasi-Monte Carlo raytracing with an interactive browser demo.",
+  "upload_type": "software",
+  "access_right": "open",
+  "license": "Apache-2.0",
+  "version": "0.1.0",
+  "creators": [
+    {
+      "name": "Kriusov, Igor"
+    }
+  ],
+  "keywords": [
+    "golden ratio",
+    "quasicrystal",
+    "Galois conjugate",
+    "interleaver",
+    "packet loss",
+    "progressive streaming",
+    "raytracing",
+    "quasi-Monte Carlo"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/Volk-Arch/golden-stream",
+      "relation": "isSupplementTo",
+      "scheme": "url"
+    }
+  ]
+}

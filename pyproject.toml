@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "Blackout-resilient Galois shadow streaming (|dx|*|dx'| >= 1) and Golden R2 + Fibonacci sphere raytracing with an interactive browser demo"
 readme = "README.md"
 license = "Apache-2.0"
-authors = [{ name = "Igor Kriusov" }]
+authors = [{ name = "Igor Kriusov", email = "kriusovia@gmail.com" }]
 requires-python = ">=3.10"
 dependencies = [
     "numpy>=1.24",

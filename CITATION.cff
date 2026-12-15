@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: "If you use this software or benchmark results, please cite this repository."
+title: "golden-stream: Blackout-Resilient Galois Shadow Streaming and Golden R2 + Fibonacci Raytracing"
+type: software
+authors:
+  - family-names: "Kriusov"
+    given-names: "Igor"
+    email: "kriusovia@gmail.com"
+repository-code: "https://github.com/Volk-Arch/golden-stream"
+url: "https://github.com/Volk-Arch/golden-stream"
+version: "0.1.0"
+date-released: "2026-12-15"
+license: "Apache-2.0"
+keywords:
+  - golden ratio
+  - quasicrystal
+  - Galois conjugate
+  - interleaver
+  - packet loss
+  - progressive streaming
+  - wavelet codec
+  - raytracing
+  - quasi-Monte Carlo

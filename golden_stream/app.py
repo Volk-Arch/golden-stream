@@ -17,6 +17,7 @@ import numpy as np
 from PIL import Image
 
 from .galois import load_image_array, make_comparison_strip, make_demo_image, run_stream_experiment
+from .hybrid import run_hybrid_experiment
 from .raytrace import run_raytrace_comparison
 from .video import VideoStreamSession
 
@@ -150,6 +151,40 @@ class _Handler(BaseHTTPRequestHandler):
                     "eq_random_spp": res["eq_random_spp"],
                     "eq_random_ms": res["eq_random_ms"],
                     "speedup_eq": res["speedup_eq"],
+                })
+
+            if self.path == "/api/hybrid":
+                t0 = time.perf_counter()
+                size = max(32, min(256, int(req.get("size", 128))))
+                budget = max(0.1, min(8.0, float(req.get("budget_bpp", 2.0))))
+                loss_pct = max(0.0, min(97.0, float(req.get("loss_pct", 80.0))))
+                mode = str(req.get("mode", "blackout"))
+                img_b64 = req.get("image_b64")
+                if img_b64:
+                    img = load_image_array(io.BytesIO(base64.b64decode(img_b64)), max_side=size)
+                else:
+                    img = make_demo_image(size, size)
+                exp = run_hybrid_experiment(img, budget_bpp=budget, mode=mode, loss_pct=loss_pct)
+                panels = []
+                for key in ("raw_galois", "dct_raster", "dct_galois", "haar_galois"):
+                    v = exp["results"][key]
+                    panels.append({
+                        "key": key,
+                        "label": v["label"],
+                        "psnr": v["psnr"],
+                        "eff_bpp": v["eff_bpp"],
+                        "kept_pct": v["kept_pct"],
+                        "image_b64": _arr_to_png_b64(v["image"]),
+                    })
+                return self._send_json({
+                    "width": exp["width"],
+                    "height": exp["height"],
+                    "budget_bpp": exp["budget_bpp"],
+                    "mode": exp["mode"],
+                    "loss_pct": exp["loss_pct"],
+                    "original_b64": _arr_to_png_b64(exp["original"]),
+                    "panels": panels,
+                    "ms": (time.perf_counter() - t0) * 1000.0,
                 })
 
             if self.path == "/api/video/reset":

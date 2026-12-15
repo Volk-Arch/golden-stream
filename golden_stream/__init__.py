@@ -14,6 +14,7 @@ from .galois import (
 )
 from .raytrace import fibonacci_hemisphere, golden_r_sequence, plastic_root, render_raytrace, run_raytrace_comparison
 from .video import VideoStreamSession, render_video_frame
+from .hybrid import run_hybrid_experiment
 
 __version__ = "0.1.0"
 __all__ = [
@@ -32,4 +33,5 @@ __all__ = [
     "run_raytrace_comparison",
     "VideoStreamSession",
     "render_video_frame",
+    "run_hybrid_experiment",
 ]

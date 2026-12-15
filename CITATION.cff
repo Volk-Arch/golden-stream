@@ -8,6 +8,7 @@ authors:
     email: "kriusovia@gmail.com"
 repository-code: "https://github.com/Volk-Arch/golden-stream"
 url: "https://github.com/Volk-Arch/golden-stream"
+doi: "10.5281/zenodo.25250710"
 version: "0.1.0"
 date-released: "2026-12-15"
 license: "Apache-2.0"

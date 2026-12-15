@@ -1,5 +1,8 @@
 # Golden Stream
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25250710.svg)](https://doi.org/10.5281/zenodo.25250710)
+![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-green.svg)
+
 **[English](README.md) | [Русский](README.ru.md)**
 
 **Неубиваемая передача изображений и сигналов через Галуа-тень (`|Δx|·|Δx'| ≥ 1`) + рейтрейсинг на золотой последовательности `R₂` и сфере Фибоначчи — с интерактивной веб-лабораторией.**

@@ -170,7 +170,6 @@ class _Handler(BaseHTTPRequestHandler):
                 h = max(48, min(144, int(req.get("height", int(round(w * 0.75))))))
                 fps = max(4.0, min(30.0, float(req.get("fps", 12.0))))
                 scene = str(req.get("scene", "planet"))
-                limit_mode = str(req.get("limit_mode", "both"))
                 loss_pct = max(0.0, min(97.0, float(req.get("loss_pct", 88.0))))
                 bw_kbps = float(req.get("bandwidth_kbps", 4000.0))
                 ch_mode = str(req.get("channel_mode", "first"))
@@ -181,7 +180,6 @@ class _Handler(BaseHTTPRequestHandler):
                         width=w,
                         height=h,
                         fps=fps,
-                        limit_mode=limit_mode,
                         loss_pct=loss_pct,
                         bandwidth_kbps=bw_kbps,
                         channel_mode=ch_mode,

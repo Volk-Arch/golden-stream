@@ -40,9 +40,6 @@ classifiers = [
     "Topic :: System :: Networking",
 ]
 
-[project.scripts]
-golden-stream = "golden_stream.cli:main"
-
 [project.urls]
 Homepage = "https://github.com/Volk-Arch/golden-stream"
 Repository = "https://github.com/Volk-Arch/golden-stream"

@@ -233,7 +233,6 @@ class VideoStreamSession:
         width: int = 128,
         height: int = 96,
         fps: float = 12.0,
-        limit_mode: str = "loss",
         loss_pct: float = 88.0,
         bandwidth_kbps: float = 300.0,
         channel_mode: str = "first",

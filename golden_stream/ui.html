@@ -359,7 +359,6 @@ async function stepVideoOnce(){
         width: w,
         height: Math.round(w * 0.75),
         fps: 12,
-        limit_mode: 'both',
         loss_pct: Number($('vid-loss').value),
         bandwidth_kbps: Number($('vid-bw').value) >= 4000 ? 0 : Number($('vid-bw').value),
         channel_mode: $('vid-mode').value,

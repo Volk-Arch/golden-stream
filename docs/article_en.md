@@ -1,4 +1,4 @@
-# Transmitting Images Through 92% Packet Loss & Cutting Raytracing Rays by 6× With One Golden-Ratio Inequality
+# Transmitting Images Through 92% Packet Loss & Cutting Raytracing Rays by 4–7× With One Golden-Ratio Inequality
 
 *No neural networks. No parity bytes. No lookup tables. Just one line of algebra: `|Δx| · |Δx'| ≥ 1`.*
 
@@ -38,17 +38,19 @@ Geometrically: **two points that are close in the shadow (`|Δx'|` small) are ma
 
 Now transmit signal samples or image pixels **sorted by their Galois shadow** (in 1D by `x'`, in 2D by shadow ball radius `|s| ≤ r` or `Z[τ]²` shadow order):
 - **Any contiguous blackout (50%–92% dropped in a row)** cuts a contiguous slice *in the shadow*, so the missing pixels in physical space can never clump into a large hole. The surviving pixels form a near-optimal Delone set.
-- **Periodic jammers (`T = 32`)**, which catastrophically destroy standard block interleavers (`1024`-sample hole, `13.8 dB`), cannot resonate with an aperiodic `Z[τ]` shadow.
+- **Periodic jammers (`T = 32`)**, which catastrophically destroy standard block interleavers (`512`-sample hole, `12.1 dB`), cannot resonate with an aperiodic `Z[τ]` shadow.
 - **Join-anywhere ("fountain-like") reception:** catching just the first 8% of the stream or a random 12% slice from the middle (`44%..56%`) immediately yields a coherent image via plain linear interpolation — zero parity bytes, zero retransmits, zero stored permutation tables.
 
 ### Measured 1D Signal / Telemetry Results (`N = 2048`, plain `np.interp`, 0% overhead)
 
 | Channel failure | Raw | Block `32×64` | Random | **Galois `Z[τ]`** | Gain over Random |
 |---|---:|---:|---:|---:|---|
-| **50% contiguous blackout** | hole `1024` · `14.6 dB` | `32` · `30.7 dB` | `8` · `61.3 dB` | **`2` · `68.8 dB`** | **4× smaller hole, `+7.5 dB`** |
-| **75% contiguous blackout** | hole `1536` · `12.2 dB` | `48` · `23.8 dB` | `18` · `46.1 dB` | **`5` · `59.1 dB`** | **3.6× smaller hole, `+13.0 dB`** |
-| **90% contiguous blackout** | hole `1843` · `10.7 dB` | `58` · `21.2 dB` | `50` · `32.2 dB` | **`14` · `43.7 dB`** | **3.6× smaller hole, `+11.4 dB`** |
-| **Periodic jammer `T=32` (50%)** | hole `16` · `40.5 dB` | **`1024` · `13.8 dB`** *(collapse)* | `16` · `51.8 dB` | **`6` · `58.1 dB`** | **2.7× smaller hole, `+6.2 dB`** |
+| **50% contiguous blackout** | hole `1024` · `14.7 dB` | `16` · `45.3 dB` | `13` · `65.4 dB` | **`2` · `73.5 dB`** | **6.5× smaller hole, `+8.1 dB`** |
+| **75% contiguous blackout** | hole `1536` · `13.4 dB` | `24` · `37.2 dB` | `22` · `49.8 dB` | **`4` · `63.9 dB`** | **5.5× smaller hole, `+14.1 dB`** |
+| **90% contiguous blackout** | hole `1843` · `11.1 dB` | `29` · `33.6 dB` | `50` · `36.5 dB` | **`14` · `47.9 dB`** | **3.6× smaller hole, `+11.4 dB`** |
+| **Periodic jammer `T=32` (50%)** | hole `16` · `43.5 dB` | **`512` · `12.1 dB`** *(collapse)* | `12` · `64.5 dB` | **`6` · `62.4 dB`** | **2× smaller hole, `−2.1 dB`** |
+
+On the periodic jammer, Random slightly edges out Galois in PSNR (`−2.1 dB`) for this seed, while Galois still keeps the worst-case hole 2× smaller (`6` vs `12` samples) — and the block interleaver collapses into a `512`-sample hole.
 
 
 ### Measured 2D RGB Image Results (`128×128`, linear interpolation, 0 neural networks)
@@ -77,7 +79,7 @@ Hitting **96% Burst Blackout** mid-stream or throttling the link to `250 kbps` (
 
 ---
 
-## Part 2. Soft-Shadow & AO Raytracing: ~6× Fewer Rays With Zero Blue-Noise Textures
+## Part 2. Soft-Shadow & AO Raytracing: 4–7× Fewer Rays With Zero Blue-Noise Textures
 
 The exact same anti-clumping geometry works in 3D rendering:
 - **Area light sampling:** Roberts' 2D golden generalization **`R₂`** (`g³ = g + 1`, `g ≈ 1.324718`, `α₁ = 1/g`, `α₂ = 1/g²`).
@@ -85,11 +87,11 @@ The exact same anti-clumping geometry works in 3D rendering:
 
 ![Golden R2 + Fibonacci Raytracing comparison](assets/raytrace_comparison.png)
 
-| Sampler (vs. 512 spp reference) | `16 spp` RMSE (PSNR) | `36 spp` RMSE (PSNR) | Visual result |
+| Sampler (vs. 128 spp reference) | `16 spp` RMSE (PSNR) | `36 spp` RMSE (PSNR) | Visual result |
 |---|---:|---:|---|
-| Random Monte Carlo | `0.0204` (`33.82 dB`) | `0.0131` (`37.64 dB`) | Heavy grain / "sand" |
-| Regular Grid | `0.0102` (`39.79 dB`) | `0.0057` (`44.89 dB`) | Hard banding rings on spheres and floor |
-| **Golden `R₂` + Fibonacci sphere** | **`0.0105` (`39.59 dB`)** | **`0.0053` (`45.56 dB`)** | **Smooth soft shadows — `2.49×` lower RMSE (~`6.2×` fewer rays)** |
+| Random Monte Carlo | `0.0205` (`33.77 dB`) | `0.0133` (`37.54 dB`) | Heavy grain / "sand" |
+| Regular Grid | `0.0104` (`39.68 dB`) | `0.0060` (`44.48 dB`) | Hard banding rings on spheres and floor |
+| **Golden `R₂` + Fibonacci sphere** | **`0.0102` (`39.82 dB`)** | **`0.0050` (`45.99 dB`)** | **Smooth soft shadows — `2.0×` lower RMSE (~`4×` fewer rays) at 16 spp, `2.65×` (~`7×`) at 36 spp** |
 
 In a GLSL/WGSL shader this takes 4 lines and **0 bytes of lookup textures**:
 
@@ -115,15 +117,7 @@ python run.py
 Opens `http://127.0.0.1:8780` with three live tabs:
 1. **Image Shadow Stream** — upload any JPG/PNG/WebP photo, pick a failure mode, drag loss from `10%` to `95%`, compare **Raw / Block / Random / Galois** with **PSNR, RMSE, and worst hole radius**, and download the comparison PNG.
 2. **Live Video Broadcast** — stream continuous live video (`Planet / Drone / Horizon`), tune **packet loss %** or a **bandwidth cap (`kbps`)** on the fly, trigger **96% Burst Blackout**, toggle temporal accumulation, and watch the live **PSNR** chart.
-3. **QMC Raytracing** — compare **Random MC / Regular Grid / Golden `R₂` + Fibonacci** with independent `spp` sliders (`Equal quality 64 / 36 / 16` shows Golden finishing in `~227 ms` vs Random's `~936 ms` at matching `~40 dB` PSNR — `~4×` faster wall-clock!).
-
-CLI equivalents:
-
-```bash
-python run.py image my_photo.jpg --mode first --drop 92 --out comparison.png
-python run.py raytrace --spp 16 --size 240 --out raytrace.png
-python run.py bench
-```
+3. **QMC Raytracing** — compare **Random MC / Regular Grid / Golden `R₂` + Fibonacci** with independent `spp` sliders (`Equal quality 64 / 36 / 16` shows Golden finishing in `~240 ms` vs Random's `~900 ms` at matching `~40 dB` PSNR — `~3.7×` faster wall-clock!).
 
 ---
 

@@ -19,8 +19,8 @@ In the golden ring `Z[τ]` (`τ = (1 + √5) / 2`), every point `x = a + b·τ` 
 ```
 
 Points that sit next to each other in **shadow order** are forced to be maximally far apart in **physical space**:
-- **Streaming & telemetry:** transmit pixels or audio samples sorted by their Galois shadow. Any contiguous blackout (50%, 80%, or even 92% of the stream lost) or periodic jammer removes a contiguous block *in the shadow* — so the surviving samples form a maximally uniform Delone set in the image with **2.2×–4× smaller worst-case holes** than random interleaving and **+7.5 to +13.0 dB** higher PSNR.
-- **Raytracing (soft shadows & AO):** sample area lights with the 2D golden generalization (`R₂`) and hemispheres with the Fibonacci sphere — **2.49× lower RMSE (~6.2× fewer rays)** than Random Monte Carlo, with zero banding (unlike regular grids) and zero lookup textures (unlike Blue Noise).
+- **Streaming & telemetry:** transmit pixels or audio samples sorted by their Galois shadow. Any contiguous blackout (50%, 80%, or even 92% of the stream lost) or periodic jammer removes a contiguous block *in the shadow* — so the surviving samples form a maximally uniform Delone set in the image with **2×–6.5× smaller worst-case holes** than random interleaving and **+8.1 to +14.1 dB** higher PSNR on contiguous blackouts.
+- **Raytracing (soft shadows & AO):** sample area lights with the 2D golden generalization (`R₂`) and hemispheres with the Fibonacci sphere — **2.0× lower RMSE (~4× fewer rays) at 16 spp, 2.65× (~7×) at 36 spp** vs Random Monte Carlo, with zero banding (unlike regular grids) and zero lookup textures (unlike Blue Noise).
 
 ---
 
@@ -30,10 +30,10 @@ Points that sit next to each other in **shadow order** are forced to be maximall
 
 | Channel blackout | Raw | Block 32×64 | Random | **Galois `Z[τ]`** |
 |---|---:|---:|---:|---:|
-| **50% contiguous blackout** | hole `1024` · `14.6 dB` | `32` · `30.7 dB` | `8` · `61.3 dB` | **`2` · `68.8 dB` (`+7.5 dB`)** |
-| **75% contiguous blackout** | hole `1536` · `12.2 dB` | `48` · `23.8 dB` | `18` · `46.1 dB` | **`5` · `59.1 dB` (`+13.0 dB`)** |
-| **90% contiguous blackout** | hole `1843` · `10.7 dB` | `58` · `21.2 dB` | `50` · `32.2 dB` | **`14` · `43.7 dB` (`+11.4 dB`)** |
-| **Periodic jammer `T=32` (50%)** | hole `16` · `40.5 dB` | **`1024` · `13.8 dB`** | `16` · `51.8 dB` | **`6` · `58.1 dB` (`+6.2 dB`)** |
+| **50% contiguous blackout** | hole `1024` · `14.7 dB` | `16` · `45.3 dB` | `13` · `65.4 dB` | **`2` · `73.5 dB` (`+8.1 dB`)** |
+| **75% contiguous blackout** | hole `1536` · `13.4 dB` | `24` · `37.2 dB` | `22` · `49.8 dB` | **`4` · `63.9 dB` (`+14.1 dB`)** |
+| **90% contiguous blackout** | hole `1843` · `11.1 dB` | `29` · `33.6 dB` | `50` · `36.5 dB` | **`14` · `47.9 dB` (`+11.4 dB`)** |
+| **Periodic jammer `T=32` (50%)** | hole `16` · `43.5 dB` | **`512` · `12.1 dB`** | `12` · `64.5 dB` | **`6` · `62.4 dB` (hole 2× smaller, `−2.1 dB`)** |
 
 ### 2. 2D RGB Image (`128×128`, linear interpolation, 0 neural networks)
 
@@ -49,9 +49,9 @@ Points that sit next to each other in **shadow order** are forced to be maximall
 
 | Sampler | `16 spp` RMSE (PSNR) | `36 spp` RMSE (PSNR) | Visual artifact |
 |---|---:|---:|---|
-| Random MC | `0.0204` (`33.82 dB`) | `0.0131` (`37.64 dB`) | Heavy grain / "sand" |
-| Regular Grid | `0.0102` (`39.79 dB`) | `0.0057` (`44.89 dB`) | Hard banding rings |
-| **Golden `R₂` + Fibonacci sphere** | **`0.0105` (`39.59 dB`)** | **`0.0053` (`45.56 dB`)** | **Smooth shadows, 2.49× lower RMSE (~6.2× fewer rays)** |
+| Random MC | `0.0205` (`33.77 dB`) | `0.0133` (`37.54 dB`) | Heavy grain / "sand" |
+| Regular Grid | `0.0104` (`39.68 dB`) | `0.0060` (`44.48 dB`) | Hard banding rings |
+| **Golden `R₂` + Fibonacci sphere** | **`0.0102` (`39.82 dB`)** | **`0.0050` (`45.99 dB`)** | **Smooth shadows, 2.0× lower RMSE (~4× fewer rays) at 16 spp, 2.65× (~7×) at 36 spp** |
 
 
 ---
@@ -76,26 +76,7 @@ Running `python run.py` opens `http://127.0.0.1:8780`, where you can:
 - Switch to the **Live Video Broadcast** tab to stream continuous live video (3 scenes: orbiting planet, drone radar, FPV flying horizon) over a lossy or bandwidth-capped (`kbps`) channel, inject **96% burst blackouts** on the fly, toggle temporal progressive accumulation, and watch live **PSNR** curves comparing **Raw / Random / Galois `Z[τ]²`**;
 - Switch to the **QMC Raytracing** tab, tune individual ray counts (`spp`) for each sampler (`Equal quality 64/36/16` or `Equal rays 16/16/16`), and compare **Random MC / Regular Grid / Golden `R₂` + Fibonacci**.
 
-### 2. CLI Commands
-
-Run the full 1D + 2D + raytracing benchmark:
-```bash
-python run.py bench
-```
-
-Run the image streaming test (uses built-in demo scene, or pass a path to your own JPG/PNG/WebP):
-```bash
-python run.py image --mode first --drop 90 --out result.png
-# With your own photo:
-# python run.py image C:/path/to/your_photo.jpg --mode first --drop 90 --out result.png
-```
-
-Render soft-shadow raytracing comparison:
-```bash
-python run.py raytrace --spp 16 --size 240 --out raytrace.png
-```
-
-### 3. Python API
+### 2. Python API
 
 ```python
 from golden_stream import load_image_array, run_stream_experiment

@@ -218,7 +218,13 @@
         <option value="none">None (ideal prefix at budget)</option>
         <option value="blackout" selected>Contiguous blackout in the middle</option>
         <option value="middle">Middle slice only (join mid-broadcast)</option>
-        <option value="jammer">Periodic jammer (period = 32 symbols)</option>
+        <option value="jammer">Periodic jammer (period = 32 packets)</option>
+      </select>
+    </label>
+    <label>Base layer placement
+      <select id="h-base">
+        <option value="first" selected>Head (fountain / blackout-optimal)</option>
+        <option value="spread">Spread through stream (join-anywhere)</option>
       </select>
     </label>
     <label>
@@ -232,10 +238,12 @@
     <button class="btn" id="b-hyb" onclick="runHybrid()">Run Hybrid Test</button>
     <div class="status" id="st-hyb"></div>
     <div class="note">
-      The image is split into a <b>protected base layer</b> (silhouette: DCT block DCs / Haar thumbnail, sent first)
-      and <b>details spread by Galois shadow</b>. At equal bit budget the hybrid reaches codec-level quality and
-      contiguous blackouts degrade gracefully. Trade-off: joining mid-stream loses the base layer — Raw+Galois wins there.
-      Bit costs are ideal per-symbol entropy estimates.
+      The image is split into a <b>base layer</b> (silhouette: DCT block DCs / 5-3 wavelet thumbnail)
+      and <b>details ordered by Galois shadow</b>, coded with a <b>real adaptive arithmetic coder</b> —
+      rates are byte-exact. The stream is packetized (512 symbols); a packet touched by loss dies whole.
+      Base placement: <b>Head</b> is optimal for prefix/blackout; <b>Spread</b> interleaves it (0 extra bytes)
+      so mid-stream joins still catch part of the silhouette. Trade-off: Raw+Galois still wins on pure
+      mid-join and periodic jamming.
     </div>
   </div>
   <div class="work"><div id="g-hyb" class="grid"></div></div>
@@ -281,6 +289,7 @@ async function runHybrid(){
         budget_bpp: Number($('h-bpp').value),
         mode: $('h-mode').value,
         loss_pct: Number($('h-loss').value),
+        base_layout: $('h-base').value,
       })
     });
     const d = await resp.json();
@@ -289,9 +298,9 @@ async function runHybrid(){
     g.innerHTML = '';
     g.appendChild(tile('Original (100%)', d.original_b64, `${d.width}×${d.height} RGB · budget ${d.budget_bpp.toFixed(2)} bpp`, false));
     for(const item of d.panels){
-      g.appendChild(tile(item.label, item.image_b64, `PSNR ${item.psnr.toFixed(2)} dB · ${item.eff_bpp.toFixed(3)} bpp delivered · ${item.kept_pct.toFixed(1)}% kept`, item.key === 'dct_galois' || item.key === 'haar_galois'));
+      g.appendChild(tile(item.label, item.image_b64, `PSNR ${item.psnr.toFixed(2)} dB · ${item.eff_bpp.toFixed(3)} bpp delivered · ${item.kept_pct.toFixed(1)}% packets kept`, item.key === 'dct_galois' || item.key === 'w53_galois'));
     }
-    $('st-hyb').textContent = `Done in ${d.ms.toFixed(0)} ms (mode: ${d.mode}, loss ${d.loss_pct}%).`;
+    $('st-hyb').textContent = `Done in ${d.ms.toFixed(0)} ms (mode: ${d.mode}, loss ${d.loss_pct}%, base: ${d.base_layout}).`;
   }catch(e){
     $('st-hyb').textContent = 'Error: ' + e.message;
   }finally{

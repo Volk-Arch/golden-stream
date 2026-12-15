@@ -56,20 +56,23 @@ Points that sit next to each other in **shadow order** are forced to be maximall
 
 ### 4. Hybrid transform coding + Galois shadow (experimental, equal bit budget, `128×128`)
 
-Idea: send a **protected base layer** first (the silhouette — DCT block DCs or a Haar wavelet thumbnail), then spread the detail coefficients in Galois shadow order. Every method gets the **same bit budget**; DCT/Haar bit costs are ideal per-symbol entropy estimates (the tiny codebook is assumed known, like the Galois order itself).
+Idea: split the image into a **base layer** (silhouette — DCT block DCs or a 5/3 wavelet thumbnail, JPEG 2000-style lifting) and **detail coefficients ordered by Galois shadow**. Details are coded with a **real adaptive arithmetic coder** (512-symbol packets, byte-exact rates; a packet touched by loss dies whole). Every method gets the same bit budget. Base placement: **head** (fountain/blackout-optimal) or **spread** evenly through the stream (0 extra bytes — pure ordering) so mid-stream joins still catch part of the silhouette.
 
-| Budget & channel | Raw + Galois | DCT progressive (raster) | **DCT + Galois** | **Haar + Galois** |
+| Budget & channel | Raw + Galois | DCT progressive (raster) | **DCT + Galois** | **5/3 wavelet + Galois** |
 |---|---:|---:|---:|---:|
-| **0.5 bpp, no loss** | `22.4 dB` | `23.0 dB` | `22.8 dB` | **`24.4 dB`** |
-| **1 bpp, no loss** | `24.3 dB` | **`27.9 dB`** | `27.8 dB` | `27.6 dB` |
-| **2 bpp, no loss** | `28.7 dB` | **`39.7 dB`** | `39.4 dB` | `32.3 dB` |
-| **2 bpp, 80% blackout** | `20.3 dB` | `16.7 dB` | **`21.0 dB`** | `20.8 dB` |
-| **2 bpp, middle 12% slice** | **`19.6 dB`** | `10.8 dB` | `10.8 dB` | `10.7 dB` |
-| **2 bpp, jammer T=32 (50%)** | **`24.4 dB`** | `22.0 dB` | `22.0 dB` | `21.8 dB` |
+| **1 bpp, no loss** | `24.3 dB` | **`27.7 dB`** | `27.6 dB` | `21.0 dB` |
+| **2 bpp, no loss** | `28.7 dB` | **`40.0 dB`** | `39.0 dB` | `22.8 dB` |
+| **4 bpp, no loss** | `32.7 dB` | **`44.5 dB`** | **`44.5 dB`** | `27.3 dB` |
+| **2 bpp, 80% blackout** | `20.1 dB` | `15.1 dB` | **`19.5 dB`** | `17.7 dB` |
+| **2 bpp, middle 12% slice (base head)** | **`19.4 dB`** | `10.7 dB` | `10.7 dB` | `10.5 dB` |
+| **2 bpp, middle 12% slice (base spread)** | **`19.4 dB`** | `14.3 dB` | `14.9 dB` | `10.5 dB` |
+| **4 bpp, middle 12% slice (base spread)** | **`20.1 dB`** | `12.6 dB` | `17.3 dB` | `14.7 dB` |
+| **2 bpp, jammer (50%, period 32 packets)** | **`24.7 dB`** | `17.7 dB` | `20.8 dB` | `18.4 dB` |
 
-- **Compression wins:** at 2 bpp the DCT hybrid reaches `39.7 dB` — codec-level quality at 1/12 the weight of raw RGB (raw pixels at the same budget: `28.7 dB`).
-- **Galois protects the compressed stream:** under an 80% contiguous blackout, raster-order DCT collapses (`16.7 dB`) while shadow-ordered DCT keeps `21.0 dB` — the base layer survives and lost details are scattered, not clumped.
-- **Honest trade-offs:** joining mid-stream loses the base layer (hybrids drop to ~`10.8 dB`, raw+Galois keeps `19.6 dB`); under a periodic symbol jammer raw+Galois is still ahead. Haar wins at ultra-low budgets (`0.5 bpp`).
+- **Compression wins:** at 2 bpp the DCT hybrid reaches `39–40 dB` vs `28.7 dB` for raw pixels at the same budget — codec-level quality at 1/12 the weight of raw RGB (full DCT stream: `4.26 bpp`, quantization ceiling `44.5 dB`).
+- **Galois protects the compressed stream:** under an 80% contiguous blackout, raster-order DCT collapses (`15.1 dB`) while shadow-ordered DCT keeps `19.5 dB` — the base layer survives and lost details are scattered, not clumped.
+- **Spread base recovers mid-join:** interleaving the base layer (no extra bytes) lifts the middle-slice case from `10.7 → 14.9 dB` at 2 bpp and `10.6 → 17.3 dB` at 4 bpp — at the cost of prefix/blackout quality, so the placement is switchable.
+- **Honest trade-offs:** Raw+Galois still leads on pure mid-join and periodic jamming; the 5/3 wavelet has a higher ceiling (`46.8 dB`) and a clean low-budget silhouette but a heavier detail stream.
 
 ---
 
@@ -92,7 +95,7 @@ Running `python run.py` opens `http://127.0.0.1:8780`, where you can:
 - Compare **Raw / Block / Random / Galois `|s| ≤ r` / Galois `Z[τ]²`** side-by-side with exact **PSNR**, **RMSE**, **worst hole radius**, and download the comparison PNG;
 - Switch to the **Live Video Broadcast** tab to stream continuous live video (3 scenes: orbiting planet, drone radar, FPV flying horizon) over a lossy or bandwidth-capped (`kbps`) channel, inject **96% burst blackouts** on the fly, toggle temporal progressive accumulation, and watch live **PSNR** curves comparing **Raw / Random / Galois `Z[τ]²`**;
 - Switch to the **QMC Raytracing** tab, tune individual ray counts (`spp`) for each sampler (`Equal quality 64/36/16` or `Equal rays 16/16/16`), and compare **Random MC / Regular Grid / Golden `R₂` + Fibonacci**;
-- Switch to the **Hybrid Codec Stream** tab to compare **Raw+Galois / DCT raster / DCT+Galois / Haar+Galois** at an equal bit budget (`0.25–4 bpp`) under blackouts, mid-stream joins, and jammers — with your own photo too.
+- Switch to the **Hybrid Codec Stream** tab to compare **Raw+Galois / DCT raster / DCT+Galois / 5/3 wavelet+Galois** at an equal bit budget (`0.25–4 bpp`, real arithmetic coding) under blackouts, mid-stream joins, and jammers, with switchable base-layer placement — with your own photo too.
 
 ### 2. Python API
 

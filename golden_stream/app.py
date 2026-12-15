@@ -159,14 +159,17 @@ class _Handler(BaseHTTPRequestHandler):
                 budget = max(0.1, min(8.0, float(req.get("budget_bpp", 2.0))))
                 loss_pct = max(0.0, min(97.0, float(req.get("loss_pct", 80.0))))
                 mode = str(req.get("mode", "blackout"))
+                base_layout = str(req.get("base_layout", "first"))
+                if base_layout not in ("first", "spread"):
+                    base_layout = "first"
                 img_b64 = req.get("image_b64")
                 if img_b64:
                     img = load_image_array(io.BytesIO(base64.b64decode(img_b64)), max_side=size)
                 else:
                     img = make_demo_image(size, size)
-                exp = run_hybrid_experiment(img, budget_bpp=budget, mode=mode, loss_pct=loss_pct)
+                exp = run_hybrid_experiment(img, budget_bpp=budget, mode=mode, loss_pct=loss_pct, base_layout=base_layout)
                 panels = []
-                for key in ("raw_galois", "dct_raster", "dct_galois", "haar_galois"):
+                for key in ("raw_galois", "dct_raster", "dct_galois", "w53_galois"):
                     v = exp["results"][key]
                     panels.append({
                         "key": key,
@@ -182,6 +185,7 @@ class _Handler(BaseHTTPRequestHandler):
                     "budget_bpp": exp["budget_bpp"],
                     "mode": exp["mode"],
                     "loss_pct": exp["loss_pct"],
+                    "base_layout": exp["base_layout"],
                     "original_b64": _arr_to_png_b64(exp["original"]),
                     "panels": panels,
                     "ms": (time.perf_counter() - t0) * 1000.0,
